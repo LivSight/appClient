@@ -157,7 +157,7 @@ Durées client en **`duree_s`** (secondes, éventuellement fractionnaires). Les 
 | `ecran_charge` | Montage écran → prêt (fin chargement initial) | `ecran` (nom `$screen` stable), `duree_s` |
 | `api_latence_lente` | Fin d’un `apiFetch` avec `duree_s` ≥ **3** | `endpoint`, `statut`, `duree_s` |
 | `requete_reessayee` | 401 → refresh silencieux → retry | `endpoint`, `motif: "auth_refresh"` |
-| `connexion_perdue` | Online → offline (NetInfo), debounce ~2 s | `type_reseau` (wifi / cellular / …) |
+| `connexion_perdue` | Online → offline (NetInfo), debounce ~2 s | `type_reseau` (wifi / cellular / …). **Needs a native rebuild** after adding `@react-native-community/netinfo`; until then the hook no-ops (app still boots). |
 
 **Écrans `ecran_charge` v1 :** `accueil`, `courses`, `stock`, `rapports`, `livraison_detail`, `expedition_detail`.
 
