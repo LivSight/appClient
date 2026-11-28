@@ -11,7 +11,7 @@ demande submissions.
 **PostHog Development:** LivSight Development `309706`  
 **PostHog Production:** [project 309875](https://eu.posthog.com/project/309875)  
 **Last updated:** 2026-11-28  
-**Current phase:** 0 Done — waiting for human OK to start Phase 1
+**Current phase:** 1 Done — waiting for human OK to start Phase 2
 
 ---
 
@@ -117,8 +117,10 @@ require human OK before editing this file or changing PostHog project settings.
 | Emit on API path | `erreur_api` (5xx and network failure `statut: 0`), `api_latence_lente` (slow), `requete_reessayee` (401→refresh→retry) |
 | `demarrage_app` | **Add** — JS bootstrap → first interactive layout; `{ duree_s }` |
 | `ecran_charge` | **Add** — screen open → ready (primary data load where applicable); `{ ecran, duree_s }`; **keep** existing `$screen` |
-| `connexion_perdue` | **Add** — connectivity drop while app active (NetInfo or equivalent) |
-| `$exception` | **Add/enable** PostHog exception path with scrubbing; avoid noisy duplicate with Sentry (document strategy in Phase 1 design) |
+| `connexion_perdue` | **Add** — `@react-native-community/netinfo`; online→offline while app active; ~2s flap debounce; optional safe `type_reseau` |
+| `$exception` | **Scrubbed manual PostHog capture** (sparse); **Sentry remains** crash tool; **do not** enable PostHog exception autocapture in v1 |
+| `ecran_charge` v1 screens | Major data screens only: tabs + detail using stable `$screen` names (`accueil`, `courses`, `stock`, `rapports`, `livraison_detail`, …) — not every modal |
+| API choke point | Instrument **only** via `apiFetch` (`lib/api/client.ts`) |
 | Property alignment | Reuse sibling **event names** where present; client duration prop = `duree_s` (not `duree_ms`) |
 | Endpoint scrubbing | Reuse `normalizeEndpoint` |
 | `app_source` | Existing `register({ app_source: "app_client" })` — filter all insights |
@@ -151,7 +153,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 | Phase | Name | Status | Owner / agent | Completed |
 |---|---|---|---|---|
 | 0 | Preconditions & Linear gate | Done (branch + plan) | Cursor | 2026-11-28 |
-| 1 | Audit freeze + event/property design | Not started | — | — |
+| 1 | Audit freeze + event/property design | Done | Cursor | 2026-11-28 |
 | 2 | Core timing helpers + `apiFetch` instrumentation (TDD) | Not started | — | — |
 | 3 | Startup, screen load, connectivity, `$exception` (TDD) | Not started | — | — |
 | 4 | Document catalog, units, unavailable, aliases | Not started | — | — |
@@ -171,26 +173,27 @@ Statuses: `Not started` · `In progress` · `Blocked` · `Done`
 | `$screen` | Manual stable names + dedupe | Keep; **not** a substitute for `ecran_charge` |
 | `Application Opened` | SDK lifecycle | Keep; **not** a substitute for `demarrage_app` |
 | `normalizeEndpoint` | Scrub IDs/query from URLs | Reuse for all API events |
-| NetInfo / network type | **Not** in deps | Needed for `connexion_perdue` (+ optional type prop) |
-| Sentry (`app/_layout.tsx`) | Crashes / traces; `sendDefaultPii: true` | Separate from PostHog; scrub `$exception` carefully |
-| Sibling Dev traffic | `demarrage_app` / `ecran_charge` / `api_latence_lente` use **`duree_ms`** | Client uses **`duree_s`** by product decision — document |
+| NetInfo / network type | **Not** in deps | Phase 3: add `@react-native-community/netinfo` for `connexion_perdue` |
+| Sentry (`app/_layout.tsx`) | Crashes / traces; `sendDefaultPii: true` | Keep as crash tool; PostHog `$exception` = scrubbed manual only |
+| Sibling Dev traffic | `demarrage_app` / `ecran_charge` / `api_latence_lente` use **`duree_ms`** | Client uses **`duree_s`** by product decision — document in Phase 4 |
 | `connexion_perdue`, `requete_reessayee`, `$exception` | Absent from Dev taxonomy | New for client (and possibly first in shared project) |
-| Exception autocapture | **Disabled** on Dev project `309706` | May need project setting and/or manual capture |
+| Exception autocapture | **Disabled** on Dev project `309706` | **Leave off** — manual scrubbed capture only (Phase 1 freeze) |
 | LIV-135 note | API reliability = **count** only (no %) | This issue unlocks error **rate** via timed request volume (internal measure / docs; optional follow-up dashboard) |
 
-### Target event contract (v1)
+### Frozen capture matrix (Phase 1, 2026-11-28)
 
-| Event | Trigger | Properties |
-|---|---|---|
-| `demarrage_app` | First interactive layout after bootstrap | `duree_s` |
-| `ecran_charge` | Screen ready (after primary load when applicable) | `ecran`, `duree_s` |
-| `erreur_api` | 5xx or network failure on `apiFetch` | `endpoint`, `statut`, `duree_s` |
-| `api_latence_lente` | Any finished `apiFetch` with `duree_s` ≥ 3 | `endpoint`, `statut`, `duree_s` |
-| `requete_reessayee` | 401 → silent refresh → single retry | `endpoint`, `motif: "auth_refresh"` |
-| `connexion_perdue` | Connectivity lost while app active | minimal safe props (e.g. previous type if available) — finalize in Phase 1 |
-| `$exception` | Uncaught / captured exception | scrubbed message/stack; no tokens/PII |
+| Event | When | Props | Dedupe / notes |
+|---|---|---|---|
+| `demarrage_app` | Once: JS entry → first interactive layout (after fonts + auth splash clears / first main UI) | `duree_s` | Once per process |
+| `ecran_charge` | Screen mount → ready (data loaded or empty state shown) | `ecran` (stable `$screen` name), `duree_s` | Once per navigation; **keep** `$screen` |
+| `erreur_api` | `apiFetch` ends with 5xx **or** network throw → `statut: 0` | `endpoint`, `statut`, `duree_s` | One per failed attempt (not also on retry success as error unless retry fails) |
+| `api_latence_lente` | Any finished `apiFetch` with `duree_s` ≥ 3 | `endpoint`, `statut`, `duree_s` | May fire together with `erreur_api` if both apply |
+| `requete_reessayee` | 401 → refresh → retry starts | `endpoint`, `motif: "auth_refresh"` | Once per refresh cycle |
+| `connexion_perdue` | Online → offline while app active | optional `type_reseau` if cheap/safe | Debounce flaps (~2s) |
+| `$exception` | Uncaught / error-boundary path → scrubbed PostHog capture | scrubbed message; **no** tokens / raw URLs with ids | Manual only; Sentry unchanged |
 
-SDK super props / device context (`$os`, `$app_version`, …) continue via PostHog RN SDK where available.
+**Denomominator:** time every `apiFetch`; emit only slow / error / retry events (no per-success flood).  
+SDK device context (`$os`, `$app_version`, …) continues via PostHog RN SDK where available.
 
 ---
 
@@ -241,7 +244,7 @@ Refs LIV-133
 
 ## Phase 1 — Audit freeze + event/property design
 
-**Status:** Not started
+**Status:** Done
 
 ### Goal
 
@@ -257,8 +260,14 @@ Freeze the capture matrix and any unavailable features before coding. Confirm `$
 
 ### Verification
 
-- Human signs off capture matrix + `$exception` approach.
-- No production code required to mark Done (design-only).
+- [x] Human signed off repo-standard freeze (2026-11-28): `duree_s`, 3s threshold, `apiFetch`-only API path, NetInfo, scrubbed manual `$exception`, major-screen `ecran_charge`
+- [x] Capture matrix frozen above; no production code in this phase
+
+### Exit notes
+
+- **Linear AC flips:** none yet — audit AC is multi-phase and completes at **Phase 4** (“document any changes”); other ACs map to later phases.
+- Issue status on Linear is already **In Progress**.
+- Optional later: align Linear scope wording `duration_ms` → `duree_s` (propose separately).
 
 ### Suggested commit
 
@@ -394,6 +403,4 @@ Refs LIV-133
 
 ## Open questions
 
-_None — human confirmed 2026-11-28 (`duree_s`, 3s threshold, full event set, branch + plan first)._
-
-Phase 1 may still surface implementation choices (`$exception` vs Sentry, NetInfo package) — resolve with human before coding those pieces.
+_None — Phase 1 freeze approved 2026-11-28 (repo-standard recommendations)._
