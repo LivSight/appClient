@@ -13,6 +13,18 @@ jest.mock("@/lib/logger", () => ({
   },
 }));
 
+jest.mock("@react-native-community/netinfo", () => ({
+  __esModule: true,
+  default: {
+    addEventListener: jest.fn(() => jest.fn()),
+    fetch: jest.fn(async () => ({
+      isConnected: true,
+      isInternetReachable: true,
+      type: "wifi",
+    })),
+  },
+}));
+
 /** Defaults so `lib/config/env.ts` can load during tests (overridden per test when needed). */
 process.env.EXPO_PUBLIC_GATEWAY_URL =
   process.env.EXPO_PUBLIC_GATEWAY_URL ?? "http://localhost:4040";

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import LoadingState from "@/components/LoadingState";
 import { track } from "@/lib/analytics/events";
 import { useEmptyUxTracking } from "@/lib/analytics/useEmptyUxTracking";
+import { useEcranChargeTracking } from "@/lib/analytics/useEcranChargeTracking";
 import { View, Pressable } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "expo-router/react-navigation";
@@ -104,6 +105,7 @@ export default function LivraisonScreen() {
     isEmpty: orders.length === 0,
     hasActiveFilters: isFilteredEmpty,
   });
+  useEcranChargeTracking({ ecran: "courses", ready: !loading });
 
   return (
     <ScreenLayout

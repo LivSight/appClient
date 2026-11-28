@@ -23,6 +23,7 @@ import { formatDbText } from "@/lib/formatDisplayText";
 import { getUnreadInAppNotificationCount } from "@/lib/notifications/inAppNotifications";
 import { shouldRefreshInAppNotifications } from "@/lib/push/notificationRouting";
 import { usePushRefresh } from "@/lib/push/usePushRefresh";
+import { useEcranChargeTracking } from "@/lib/analytics/useEcranChargeTracking";
 import { logger } from "@/lib/logger";
 const CATEGORIES: CategoryItem[] = [
   { title: "Livraison", iconName: "solar:delivery-bold-duotone", onPress: () => router.push("/ma-demande-livraison") },
@@ -79,6 +80,8 @@ export default function AccueilScreen() {
   }, [loadTransactions, loadUser, loadUnreadNotifications]);
 
   const { refreshing, onRefresh } = usePullToRefresh(refreshHome);
+
+  useEcranChargeTracking({ ecran: "accueil", ready: !loading });
 
   usePushRefresh(shouldRefreshInAppNotifications, () => {
     void loadUnreadNotifications();

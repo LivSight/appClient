@@ -11,7 +11,7 @@ demande submissions.
 **PostHog Development:** LivSight Development `309706`  
 **PostHog Production:** [project 309875](https://eu.posthog.com/project/309875)  
 **Last updated:** 2026-11-28  
-**Current phase:** 2 Done — waiting for human OK to start Phase 3
+**Current phase:** 3 Done — waiting for human OK to start Phase 4
 
 ---
 
@@ -155,7 +155,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 | 0 | Preconditions & Linear gate | Done (branch + plan) | Cursor | 2026-11-28 |
 | 1 | Audit freeze + event/property design | Done | Cursor | 2026-11-28 |
 | 2 | Core timing helpers + `apiFetch` instrumentation (TDD) | Done | Cursor | 2026-11-28 |
-| 3 | Startup, screen load, connectivity, `$exception` (TDD) | Not started | — | — |
+| 3 | Startup, screen load, connectivity, `$exception` (TDD) | Done | Cursor | 2026-11-28 |
 | 4 | Document catalog, units, unavailable, aliases | Not started | — | — |
 | 5 | Staging verification checklist | Not started | — | — |
 
@@ -320,7 +320,7 @@ Refs LIV-133
 
 ## Phase 3 — Startup, screen load, connectivity, `$exception` (TDD)
 
-**Status:** Not started
+**Status:** Done
 
 ### Goal
 
@@ -336,10 +336,15 @@ Complete remaining LIV-133 events with dedupe and scrubbing.
 
 ### Verification
 
-```bash
-npm test -- --testPathPattern='lib/analytics|api/client'
-npm test
-```
+- [x] Helpers + unit tests (`demarrage`, `ecranCharge`, `connexionPerdue`, `scrubException`)
+- [x] Wired: `_layout` (startup, NetInfo, exception chain); screens `accueil`, `courses`, `stock`, `rapports`, `livraison_detail`, `expedition_detail`
+- [x] `@react-native-community/netinfo` added via Expo
+- [x] Full `npm test` — 619 passed (2026-11-28)
+
+### Exit notes
+
+- `$exception` = scrubbed manual capture after Sentry init (autocapture left off).
+- **Linear AC flips:** none yet — catalog docs are Phase 4; staging verify Phase 5.
 
 ### Suggested commit
 
