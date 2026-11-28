@@ -1,4 +1,11 @@
 import { createApiFetch } from "@/lib/api/client";
+import { track } from "@/lib/analytics/events";
+
+jest.mock("@/lib/analytics/events", () => ({
+  track: jest.fn(),
+}));
+
+const trackMock = track as jest.MockedFunction<typeof track>;
 
 function mockResponse(status: number, body = "") {
   return {
@@ -12,16 +19,20 @@ describe("apiFetch", () => {
   let mockFetch: jest.Mock;
   let getAccessToken: jest.Mock;
   let forceRefreshAccessToken: jest.Mock;
+  let now: jest.Mock;
   let apiFetch: ReturnType<typeof createApiFetch>;
 
   beforeEach(() => {
     mockFetch = jest.fn();
     getAccessToken = jest.fn();
     forceRefreshAccessToken = jest.fn(async () => null);
+    now = jest.fn(() => 1_000);
+    trackMock.mockClear();
     apiFetch = createApiFetch({
       getAccessToken,
       forceRefreshAccessToken,
       fetchFn: mockFetch,
+      now,
     });
   });
 
@@ -141,5 +152,109 @@ describe("apiFetch", () => {
         body,
       }),
     );
+  });
+
+  describe("performance / reliability analytics", () => {
+    it("does not track analytics on a fast successful response", async () => {
+      getAccessToken.mockResolvedValue("tok");
+      now.mockReturnValueOnce(1_000).mockReturnValueOnce(1_500);
+      mockFetch.mockResolvedValue(mockResponse(200, "{}"));
+
+      await apiFetch("http://localhost:4040/api/transactions");
+
+      expect(trackMock).not.toHaveBeenCalled();
+    });
+
+    it("tracks api_latence_lente when a successful call takes >= 3s", async () => {
+      getAccessToken.mockResolvedValue("tok");
+      now.mockReturnValueOnce(1_000).mockReturnValueOnce(4_200);
+      mockFetch.mockResolvedValue(mockResponse(200, "{}"));
+
+      await apiFetch("http://localhost:4040/api/packages");
+
+      expect(trackMock).toHaveBeenCalledTimes(1);
+      expect(trackMock).toHaveBeenCalledWith("api_latence_lente", {
+        endpoint: "/api/packages",
+        statut: 200,
+        duree_s: 3.2,
+      });
+    });
+
+    it("tracks erreur_api with duree_s on 5xx", async () => {
+      getAccessToken.mockResolvedValue("tok");
+      now.mockReturnValueOnce(1_000).mockReturnValueOnce(1_800);
+      mockFetch.mockResolvedValue(mockResponse(503, "oops"));
+
+      await apiFetch("http://localhost:4040/api/users/42/transactions");
+
+      expect(trackMock).toHaveBeenCalledWith("erreur_api", {
+        endpoint: "/api/users/:id/transactions",
+        statut: 503,
+        duree_s: 0.8,
+      });
+    });
+
+    it("tracks both erreur_api and api_latence_lente on a slow 5xx", async () => {
+      getAccessToken.mockResolvedValue("tok");
+      now.mockReturnValueOnce(1_000).mockReturnValueOnce(5_000);
+      mockFetch.mockResolvedValue(mockResponse(500, "fail"));
+
+      await apiFetch("http://localhost:4040/api/transactions");
+
+      expect(trackMock).toHaveBeenCalledWith("api_latence_lente", {
+        endpoint: "/api/transactions",
+        statut: 500,
+        duree_s: 4,
+      });
+      expect(trackMock).toHaveBeenCalledWith("erreur_api", {
+        endpoint: "/api/transactions",
+        statut: 500,
+        duree_s: 4,
+      });
+    });
+
+    it("tracks erreur_api with statut 0 on network failure and rethrows", async () => {
+      getAccessToken.mockResolvedValue("tok");
+      now.mockReturnValueOnce(1_000).mockReturnValueOnce(1_250);
+      mockFetch.mockRejectedValue(new TypeError("Network request failed"));
+
+      await expect(apiFetch("http://localhost:4040/api/transactions")).rejects.toThrow(
+        "Network request failed",
+      );
+
+      expect(trackMock).toHaveBeenCalledWith("erreur_api", {
+        endpoint: "/api/transactions",
+        statut: 0,
+        duree_s: 0.25,
+      });
+    });
+
+    it("tracks requete_reessayee once when refreshing after 401", async () => {
+      getAccessToken.mockResolvedValue("expired");
+      forceRefreshAccessToken.mockResolvedValue("fresh");
+      now.mockReturnValue(1_000);
+      mockFetch
+        .mockResolvedValueOnce(mockResponse(401, "Unauthorized"))
+        .mockResolvedValueOnce(mockResponse(200, "{}"));
+
+      await apiFetch("http://localhost:4040/api/transactions");
+
+      expect(trackMock).toHaveBeenCalledWith("requete_reessayee", {
+        endpoint: "/api/transactions",
+        motif: "auth_refresh",
+      });
+      expect(trackMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not track requete_reessayee when refresh fails", async () => {
+      getAccessToken.mockResolvedValue("expired");
+      forceRefreshAccessToken.mockResolvedValue(null);
+      now.mockReturnValue(1_000);
+      mockFetch.mockResolvedValue(mockResponse(401, "Unauthorized"));
+
+      await apiFetch("http://localhost:4040/api/transactions");
+
+      expect(trackMock).not.toHaveBeenCalled();
+    });
   });
 });

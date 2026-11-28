@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { track } from "@/lib/analytics/events";
 import { errorLabel, reachedScrollMilestones } from "@/lib/analytics/mappers";
 import { useEmptyUxTracking } from "@/lib/analytics/useEmptyUxTracking";
+import { useEcranChargeTracking } from "@/lib/analytics/useEcranChargeTracking";
 import { useFocusEffect } from "expo-router/react-navigation";
 import ScreenLayout from "../../components/ScreenLayout";
 import MetricCard from "../../components/MetricCard";
@@ -333,6 +334,7 @@ export default function RapportsScreen() {
     isEmpty: !hasActivity,
     hasActiveFilters: true,
   });
+  useEcranChargeTracking({ ecran: "rapports", ready: !loading });
 
   const pdfPreviewAvailable = useMemo(() => isPdfPreviewAvailable(), []);
 

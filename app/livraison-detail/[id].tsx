@@ -16,6 +16,7 @@ import { getTransactionById, getTransactionNavigationId, canClientCancelTransact
 import { dateRowLabel, isPostponedDelivery, scheduledBannerLabel } from "@/lib/scheduling/deliveryDetailLabels";
 import { formatDbText } from "@/lib/formatDisplayText";
 import { isTransactionPushType, matchesOpenTransaction } from "@/lib/push/notificationRouting";
+import { useEcranChargeTracking } from "@/lib/analytics/useEcranChargeTracking";
 import { logger } from "@/lib/logger";
 import { usePushRefresh } from "@/lib/push/usePushRefresh";
 import { usePullToRefresh } from "@/lib/hooks/usePullToRefresh";
@@ -286,6 +287,11 @@ export default function LivraisonDetailScreen() {
   const { refreshing, onRefresh } = usePullToRefresh(() => loadDelivery("refresh"));
 
   useLoadEffect(loadDelivery);
+
+  useEcranChargeTracking({
+    ecran: "livraison_detail",
+    ready: !loading && (delivery != null || loadError != null),
+  });
 
   usePushRefresh(
     useCallback(
