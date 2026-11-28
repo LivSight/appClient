@@ -11,7 +11,7 @@ demande submissions.
 **PostHog Development:** LivSight Development `309706`  
 **PostHog Production:** [project 309875](https://eu.posthog.com/project/309875)  
 **Last updated:** 2026-11-28  
-**Current phase:** 3 Done — waiting for human OK to start Phase 4
+**Current phase:** 4 Done — waiting for human OK to start Phase 5
 
 ---
 
@@ -156,7 +156,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 | 1 | Audit freeze + event/property design | Done | Cursor | 2026-11-28 |
 | 2 | Core timing helpers + `apiFetch` instrumentation (TDD) | Done | Cursor | 2026-11-28 |
 | 3 | Startup, screen load, connectivity, `$exception` (TDD) | Done | Cursor | 2026-11-28 |
-| 4 | Document catalog, units, unavailable, aliases | Not started | — | — |
+| 4 | Document catalog, units, unavailable, aliases | Done | Cursor | 2026-11-28 |
 | 5 | Staging verification checklist | Not started | — | — |
 
 Statuses: `Not started` · `In progress` · `Blocked` · `Done`
@@ -358,7 +358,7 @@ Refs LIV-133
 
 ## Phase 4 — Document catalog, units, unavailable, aliases
 
-**Status:** Not started
+**Status:** Done
 
 ### Goal
 
@@ -372,8 +372,16 @@ Update living docs so dashboards and future agents use the correct units and tri
 
 ### Verification
 
-- Human review of docs.
-- Catalog matches `events.ts`.
+- [x] `ANALYTICS_POSTHOG.md` — 26 events, P5, `duree_s` vs sibling `duree_ms`, `$exception`, API % still unavailable in PostHog
+- [x] `docs/README.md` + root `README.md` index updated
+- [x] Catalog aligned with `lib/analytics/events.ts`
+
+### Exit notes
+
+- **Propose Linear AC flips (await human OK):**
+  1. Audit existing instrumentation… document any changes
+  2. Document event definitions… (prod Activity verify remains Phase 5 / post-rollout)
+- PII + staging/env ACs wait for **Phase 5**.
 
 ### Suggested commit
 

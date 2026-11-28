@@ -2,8 +2,9 @@
 
 | Fichier | Contenu |
 |---------|---------|
-| [ANALYTICS_POSTHOG.md](ANALYTICS_POSTHOG.md) | Analytics PostHog : architecture, `$screen`, catalogue des 20 events, dashboard engagement |
+| [ANALYTICS_POSTHOG.md](ANALYTICS_POSTHOG.md) | Analytics PostHog : architecture, `$screen`, catalogue des 26 events, perf/fiabilité, dashboard engagement |
 | [SCREEN_UX_ANALYTICS_PLAN.md](SCREEN_UX_ANALYTICS_PLAN.md) | Plan LIV-132 — navigation `$screen` + UX empty/search |
+| [MOBILE_PERFORMANCE_RELIABILITY_PLAN.md](MOBILE_PERFORMANCE_RELIABILITY_PLAN.md) | Plan LIV-133 — instrumentation perf / fiabilité mobile |
 | [OPERATIONAL_ENGAGEMENT_ANALYTICS_PLAN.md](OPERATIONAL_ENGAGEMENT_ANALYTICS_PLAN.md) | Plan LIV-135 — dashboard engagement opérationnel PostHog |
 | [api-transactions.md](api-transactions.md) | Contrat API transactions (endpoints, payloads, statuts) |
 | [auth-tdd-phases.md](auth-tdd-phases.md) | Phases TDD de l'authentification Keycloak |
