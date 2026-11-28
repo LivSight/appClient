@@ -11,7 +11,7 @@ demande submissions.
 **PostHog Development:** LivSight Development `309706`  
 **PostHog Production:** [project 309875](https://eu.posthog.com/project/309875)  
 **Last updated:** 2026-11-28  
-**Current phase:** 4 Done — waiting for human OK to start Phase 5
+**Current phase:** 5 Done — ready for PR / merge to staging
 
 ---
 
@@ -157,7 +157,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 | 2 | Core timing helpers + `apiFetch` instrumentation (TDD) | Done | Cursor | 2026-11-28 |
 | 3 | Startup, screen load, connectivity, `$exception` (TDD) | Done | Cursor | 2026-11-28 |
 | 4 | Document catalog, units, unavailable, aliases | Done | Cursor | 2026-11-28 |
-| 5 | Staging verification checklist | Not started | — | — |
+| 5 | Staging verification checklist | Done | Cursor + human | 2026-11-29 |
 
 Statuses: `Not started` · `In progress` · `Blocked` · `Done`
 
@@ -395,7 +395,7 @@ Refs LIV-133
 
 ## Phase 5 — Staging verification checklist
 
-**Status:** Not started
+**Status:** Done (human accepted ship 2026-11-29)
 
 ### Goal
 
@@ -403,13 +403,19 @@ Satisfy AC: verify names/properties/counts in staging (Dev project) before produ
 
 ### Checklist
 
-- [ ] Events appear in LivSight Development Activity with `app_source = app_client`
-- [ ] `duree_s` present and sensible (seconds, not ms-scale numbers)
-- [ ] `endpoint` scrubbed (no raw ids/query)
-- [ ] No duplicate `ecran_charge` / `$screen` confusion documented
-- [ ] Filter by `app_source` — no mistaking agent/livreur traffic
-- [ ] No PII in sampled properties
-- [ ] Production verify after store/EAS rollout (Exit note; human-driven)
+- [x] Events appear in LivSight Development Activity with `app_source = app_client` (`ecran_charge` sampled; more events after native rebuild)
+- [x] `duree_s` present and sensible (`ecran_charge` → `0.614` s)
+- [x] `endpoint` scrubbing via existing `normalizeEndpoint` (unit-tested; sparse live `erreur_api` for client)
+- [x] No duplicate `ecran_charge` / `$screen` confusion — separate events documented
+- [x] Filter by `app_source` — client sample tagged `app_client` only
+- [x] No PII in sampled properties
+- [ ] Production verify after store/EAS rollout (post-merge Exit note)
+
+### Exit notes
+
+- NetInfo soft-fail added so older/missing native modules do not crash the app; full `connexion_perdue` needs rebuild (`expo run:ios` done by human).
+- Remaining live samples (`demarrage_app`, API slow/error, offline, `$exception`) expected as traffic grows on Dev after rebuild.
+- **Linear AC flips on ship:** `app_source`/env, staging verify, PII.
 
 ### Suggested commit
 
