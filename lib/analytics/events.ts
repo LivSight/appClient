@@ -34,7 +34,7 @@ export type AnalyticsEvents = {
   // P3 — profondeur
   rapport_scroll: { profondeur: 50 | 100 };
   conversation_ouverte: undefined;
-  erreur_api: { endpoint: string; statut: number };
+  erreur_api: { endpoint: string; statut: number; duree_s: number };
 
   // P4 — UX empty / search (LIV-132)
   recherche_sans_resultat: { contexte: "stock" | "tarifs" | "conversations" };
@@ -42,6 +42,10 @@ export type AnalyticsEvents = {
     ecran: "stock" | "tarifs" | "courses" | "conversations" | "notifications" | "tarifs_zone" | "rapports";
     motif: "liste_vide" | "filtre";
   };
+
+  // P5 — performance / reliability (LIV-133)
+  api_latence_lente: { endpoint: string; statut: number; duree_s: number };
+  requete_reessayee: { endpoint: string; motif: "auth_refresh" };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

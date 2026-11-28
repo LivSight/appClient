@@ -11,7 +11,7 @@ demande submissions.
 **PostHog Development:** LivSight Development `309706`  
 **PostHog Production:** [project 309875](https://eu.posthog.com/project/309875)  
 **Last updated:** 2026-11-28  
-**Current phase:** 1 Done — waiting for human OK to start Phase 2
+**Current phase:** 2 Done — waiting for human OK to start Phase 3
 
 ---
 
@@ -154,7 +154,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 |---|---|---|---|---|
 | 0 | Preconditions & Linear gate | Done (branch + plan) | Cursor | 2026-11-28 |
 | 1 | Audit freeze + event/property design | Done | Cursor | 2026-11-28 |
-| 2 | Core timing helpers + `apiFetch` instrumentation (TDD) | Not started | — | — |
+| 2 | Core timing helpers + `apiFetch` instrumentation (TDD) | Done | Cursor | 2026-11-28 |
 | 3 | Startup, screen load, connectivity, `$exception` (TDD) | Not started | — | — |
 | 4 | Document catalog, units, unavailable, aliases | Not started | — | — |
 | 5 | Staging verification checklist | Not started | — | — |
@@ -281,7 +281,7 @@ Refs LIV-133
 
 ## Phase 2 — Core timing helpers + `apiFetch` instrumentation (TDD)
 
-**Status:** Not started
+**Status:** Done
 
 ### Goal
 
@@ -297,9 +297,16 @@ Instrument API layer: duration in seconds, slow/error/retry events, no success-e
 
 ### Verification
 
-```bash
-npm test -- --testPathPattern='api/client|lib/analytics'
-```
+- [x] `lib/analytics/performance.ts` + `__tests__/lib/analytics/performance.test.ts`
+- [x] Catalog + `apiFetch` instrumentation with injectable `now`
+- [x] `npm test -- --testPathPattern='api/client|lib/analytics/performance'` green
+- [x] Full `npm test` — 611 passed (2026-11-28)
+
+### Exit notes
+
+- Files: `performance.ts`, `events.ts`, `lib/api/client.ts`, client + performance tests.
+- **Linear AC flips:** none (PII / env verify still later phases).
+- Startup / screen / NetInfo / `$exception` remain Phase 3.
 
 ### Suggested commit
 
