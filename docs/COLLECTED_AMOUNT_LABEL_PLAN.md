@@ -8,7 +8,7 @@ collection, and keep **MONTANT TOTAL** when not collecting cash.
 **Branch:** `edjou/liv-121-client-app-fix-collected-amount-label`  
 **Base for PRs:** `staging`  
 **Last updated:** 2026-11-29  
-**Current phase:** 0 complete — wait for human before Phase 1+
+**Current phase:** 1 complete — wait for human before Phase 2
 
 ---
 
@@ -149,7 +149,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 | Phase | Name | Status | Owner / agent | Completed |
 |---|---|---|---|---|
 | 0 | Preconditions & Linear gate | Done (branch + plan) | Cursor | 2026-11-29 |
-| 1 | Pure amount-header label helper (TDD) | Not started | — | — |
+| 1 | Pure amount-header label helper (TDD) | Done | Cursor | 2026-11-29 |
 | 2 | Wire helper into livraison-detail | Not started | — | — |
 | 3 | Verification (tests + AC checklist) | Not started | — | — |
 
@@ -168,7 +168,8 @@ Statuses: `Not started` · `In progress` · `Blocked` · `Done`
 | `amount_paid` | Reports API only — **not** on detail `Transaction` | Do not depend on it for this fix |
 | `app/expedition-detail/[id].tsx` | Same binary COD label | Out of scope |
 | `lib/scheduling/deliveryDetailLabels.ts` | Date/banner labels; `FINISHED` set | Reuse finished-status concept; prefer shared helper or colocated pure fn |
-| Existing tests | No detail amount-header tests found | Add unit tests for helper under `__tests__/` |
+| `lib/scheduling/amountHeaderLabel.ts` | Pure label helper (Phase 1) | COD + finished → COLLECTÉ; COD + else → À COLLECTER; else TOTAL |
+| Existing tests | `__tests__/lib/scheduling/amountHeaderLabel.test.ts` (22 cases) | Green as of Phase 1 |
 
 ---
 
@@ -211,7 +212,7 @@ Refs LIV-121
 
 ## Phase 1 — Pure amount-header label helper (TDD)
 
-**Status:** Not started  
+**Status:** Done (2026-11-29, Cursor)  
 **Goal:** Encode the validated label mapping in a pure, tested helper. Collection confirmation =
 COD flag + finished status (not status alone, not COD alone).
 
@@ -233,7 +234,7 @@ COD flag + finished status (not status alone, not COD alone).
 
 ### Verification
 
-- New unit tests green; related existing scheduling/API tests still green.
+- `__tests__/lib/scheduling/amountHeaderLabel.test.ts` — **22 passed**.
 
 ### Commit
 
@@ -245,7 +246,8 @@ Refs LIV-121
 
 ### Exit notes
 
-- _(fill on Done)_
+- Added `lib/scheduling/amountHeaderLabel.ts` + unit tests; finished set aligned with `deliveryDetailLabels` / reports.
+- Linear: flipped task “Determine the label from actual collection status…” (Phase 1 last for that box).
 - Do **not** start Phase 2 until the human explicitly says so.
 
 ---
