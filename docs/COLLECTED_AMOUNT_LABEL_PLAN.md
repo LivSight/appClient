@@ -8,7 +8,7 @@ collection, and keep **MONTANT TOTAL** when not collecting cash.
 **Branch:** `edjou/liv-121-client-app-fix-collected-amount-label`  
 **Base for PRs:** `staging`  
 **Last updated:** 2026-11-29  
-**Current phase:** 1 complete — wait for human before Phase 2
+**Current phase:** 2 complete — wait for human before Phase 3
 
 ---
 
@@ -150,7 +150,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 |---|---|---|---|---|
 | 0 | Preconditions & Linear gate | Done (branch + plan) | Cursor | 2026-11-29 |
 | 1 | Pure amount-header label helper (TDD) | Done | Cursor | 2026-11-29 |
-| 2 | Wire helper into livraison-detail | Not started | — | — |
+| 2 | Wire helper into livraison-detail | Done | Cursor | 2026-11-29 |
 | 3 | Verification (tests + AC checklist) | Not started | — | — |
 
 Statuses: `Not started` · `In progress` · `Blocked` · `Done`
@@ -254,7 +254,7 @@ Refs LIV-121
 
 ## Phase 2 — Wire helper into livraison-detail
 
-**Status:** Not started  
+**Status:** Done (2026-11-29, Cursor)  
 **Goal:** Detail screen uses the helper for `amountHeaderLabel`; amount value and other rows unchanged.
 
 ### Scope
@@ -269,8 +269,8 @@ Refs LIV-121
 
 ### Verification
 
-- Unit tests still green; smoke that card still receives a string label + numeric amount.
-- Optional component test only if cheap and human wants it.
+- `amountHeaderLabel` unit tests still green (22); screen wires helper with `cashCollect` + `status`.
+- Badge / payment method lines still use `delivery.collectCash` unchanged.
 
 ### Commit
 
@@ -282,7 +282,8 @@ Refs LIV-121
 
 ### Exit notes
 
-- _(fill on Done)_
+- `app/livraison-detail/[id].tsx` calls `amountHeaderLabel({ cashCollect, status })`.
+- Linear: flipped “MONTANT À COLLECTER…” and “MONTANT COLLECTÉ…” task boxes.
 - Do **not** start Phase 3 until the human explicitly says so.
 
 ---
