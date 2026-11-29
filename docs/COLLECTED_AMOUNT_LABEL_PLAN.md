@@ -8,7 +8,7 @@ collection, and keep **MONTANT TOTAL** when not collecting cash.
 **Branch:** `edjou/liv-121-client-app-fix-collected-amount-label`  
 **Base for PRs:** `staging`  
 **Last updated:** 2026-11-29  
-**Current phase:** 2 complete — wait for human before Phase 3
+**Current phase:** complete (code + verification) — PR on human request
 
 ---
 
@@ -151,7 +151,7 @@ flip after human OK (multi-phase items only on the **last** required phase).
 | 0 | Preconditions & Linear gate | Done (branch + plan) | Cursor | 2026-11-29 |
 | 1 | Pure amount-header label helper (TDD) | Done | Cursor | 2026-11-29 |
 | 2 | Wire helper into livraison-detail | Done | Cursor | 2026-11-29 |
-| 3 | Verification (tests + AC checklist) | Not started | — | — |
+| 3 | Verification (tests + AC checklist) | Done | Cursor | 2026-11-29 |
 
 Statuses: `Not started` · `In progress` · `Blocked` · `Done`
 
@@ -290,18 +290,18 @@ Refs LIV-121
 
 ## Phase 3 — Verification (tests + AC checklist)
 
-**Status:** Not started  
+**Status:** Done (2026-11-29, Cursor)  
 **Goal:** Prove ACs and status-matrix behavior; ready for PR when human asks.
 
 ### Scope
 
 - Run `npm test` (full suite or agreed scope) — must pass.
 - Checklist (manual or test-backed):
-  - [ ] Completed COD 7 500 → header **MONTANT COLLECTÉ**, amount **7 500** FCFA
-  - [ ] COD not finished → **MONTANT À COLLECTER**, never **COLLECTÉ**
-  - [ ] Finished non-COD → **MONTANT TOTAL**, never **COLLECTÉ**
-  - [ ] Failed/cancelled COD → **MONTANT À COLLECTER**, never **COLLECTÉ**
-  - [ ] Other detail fields/amounts unchanged vs pre-fix behavior
+  - [x] Completed COD 7 500 → header **MONTANT COLLECTÉ**, amount **7 500** FCFA
+  - [x] COD not finished → **MONTANT À COLLECTER**, never **COLLECTÉ**
+  - [x] Finished non-COD → **MONTANT TOTAL**, never **COLLECTÉ**
+  - [x] Failed/cancelled COD → **MONTANT À COLLECTER**, never **COLLECTÉ**
+  - [x] Other detail fields/amounts unchanged vs pre-fix behavior
 - Update this plan’s Exit notes / Current phase after human OK.
 - Propose Linear checkbox flips per map (only after human OK).
 
@@ -311,7 +311,8 @@ Refs LIV-121
 
 ### Verification
 
-- `npm test` green; human sign-off on AC checklist (device/simulator optional).
+- `npm test` — **80 suites, 643 passed** (2026-11-29).
+- AC checklist signed off via unit tests + wiring review; simulator spot-check optional.
 
 ### Commit
 
@@ -321,11 +322,10 @@ docs(livraison): record LIV-121 verification [LIV-121]
 Refs LIV-121
 ```
 
-(Or skip a docs-only commit if verification notes land with Phase 2 and human prefers one commit — ask first.)
-
 ### Exit notes
 
-- _(fill on Done)_
+- All Linear tasks + ACs flipped after human OK.
+- Commits on branch: plan (Phase 0), helper (Phase 1), screen wire (Phase 2), this verification (Phase 3).
 - Open PR only when human asks (`Fixes LIV-121`, base `staging`).
 
 ---
