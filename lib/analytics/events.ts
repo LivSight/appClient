@@ -1,4 +1,5 @@
 import { getAnalyticsClient } from "@/lib/analytics/client";
+import type { ProduitRechercheProps, StockConsulteProps } from "@/lib/analytics/inventoryEngagement";
 import { logger } from "@/lib/logger";
 
 export type DemandeFlow = "livraison" | "expedition";
@@ -49,6 +50,10 @@ export type AnalyticsEvents = {
   demarrage_app: { duree_s: number };
   ecran_charge: { ecran: string; duree_s: number };
   connexion_perdue: { type_reseau?: string };
+
+  // P6 — inventory engagement (LIV-130)
+  stock_consulte: StockConsulteProps;
+  produit_recherche: ProduitRechercheProps;
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

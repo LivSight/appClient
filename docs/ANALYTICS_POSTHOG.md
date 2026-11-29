@@ -1,12 +1,13 @@
 # LivSight — Analytics PostHog (App client)
 
-Intégration de PostHog (EU cloud) dans l'**app client** : `$screen` à noms stables, identité liée à la session Keycloak, catalogue typé de **26** events métier/features/UX/fiabilité, super property `app_source: "app_client"`, et capture scrubbée de `$exception` (projets PostHog partagés entre apps).
+Intégration de PostHog (EU cloud) dans l'**app client** : `$screen` à noms stables, identité liée à la session Keycloak, catalogue typé de **28** events métier/features/UX/fiabilité/stock, super property `app_source: "app_client"`, et capture scrubbée de `$exception` (projets PostHog partagés entre apps).
 
-**Dernière mise à jour :** 2026-11-28  
+**Dernière mise à jour :** 2026-11-29  
 **Région :** EU — `https://eu.i.posthog.com`  
 **Plan LIV-132 :** [SCREEN_UX_ANALYTICS_PLAN.md](./SCREEN_UX_ANALYTICS_PLAN.md)  
 **Plan LIV-133 :** [MOBILE_PERFORMANCE_RELIABILITY_PLAN.md](./MOBILE_PERFORMANCE_RELIABILITY_PLAN.md)  
 **Plan LIV-135 :** [OPERATIONAL_ENGAGEMENT_ANALYTICS_PLAN.md](./OPERATIONAL_ENGAGEMENT_ANALYTICS_PLAN.md)  
+**Plan LIV-130 :** [INVENTORY_ENGAGEMENT_PLAN.md](./INVENTORY_ENGAGEMENT_PLAN.md)  
 **Voir aussi :** [PUSH_NOTIFICATIONS_CLIENT.md](./PUSH_NOTIFICATIONS_CLIENT.md) (events `notification_*`)
 
 ---
@@ -18,7 +19,7 @@ Intégration de PostHog (EU cloud) dans l'**app client** : `$screen` à noms sta
 | SDK `posthog-react-native` + provider | ✅ |
 | `$screen` manuel (noms stables + dedupe) — `captureScreens: false` | ✅ (LIV-132) |
 | `identify(keycloakId)` au login / `reset()` au logout | ✅ |
-| Catalogue typé des **26** events (P1–P5) | ✅ |
+| Catalogue typé des **28** events (P1–P6) | ✅ |
 | Super property `app_source: "app_client"` | ✅ |
 | Perf / fiabilité (`demarrage_app`, `ecran_charge`, API, offline, `$exception`) | ✅ (LIV-133) |
 | Dev local → *LivSight Development* (clé dans `.env`) | ✅ |
@@ -163,6 +164,17 @@ Durées client en **`duree_s`** (secondes, éventuellement fractionnaires). Les 
 
 **API :** chaque `apiFetch` est **chronométré** (dénominateur interne / latence), mais **aucun event n’est émis sur succès rapide** (évite le flood). Seuls lenteur, erreur 5xx/réseau et retry auth partent vers PostHog.
 
+### P6 — Engagement stock (LIV-130)
+
+Comptes sûrs, type d'action et statut de résultat uniquement. Pas de nom de produit, pas de texte de recherche.
+
+| Event | Déclencheur | Propriétés |
+|-------|-------------|------------|
+| `stock_consulte` | Fin de chaque chargement de l'onglet Stock (`listPackages`) : premier affichage et retour sur l'onglet = `ouverture` ; pull-to-refresh = `rafraichissement` | `action` (`ouverture` \| `rafraichissement`), `resultat` (`ok` \| `vide` \| `erreur`), `nb_produits`, `qte_totale`, `nb_rupture`, `nb_defectueux`, `nb_alerte` (lignes qty &lt; 3, même règle que le badge). Échec → `erreur` et comptes à 0 |
+| `produit_recherche` | Recherche libre de l'onglet Stock, une fois par texte saisi stabilisé (~400 ms) et par nombre de résultats. Le champ vidé réarme le dedupe | `nb_resultats`, `resultat` (`trouve` \| `vide`). **Pas** la requête |
+
+Un échec de recherche (0 résultat) émet aussi `recherche_sans_resultat` (`contexte: stock`). Les deux events restent : l'un décrit l'action de recherche, l'autre l'état UX vide. `$screen` = `stock` et `ecran_charge` restent des signaux de navigation / temps de chargement, pas des alias de `stock_consulte`.
+
 ### Hors catalogue typé `track()`
 
 | Signal | Déclencheur | Notes |
@@ -185,6 +197,10 @@ Durées client en **`duree_s`** (secondes, éventuellement fractionnaires). Les 
 | `duration_ms` (libellé Linear) | Client = **`duree_s`** ; sœurs = souvent `duree_ms` |
 | Livraisons terminées / user | **Indisponible** — utiliser « demandes soumises » (`demande_soumise`), pas le statut transporteur |
 | Autocapture exceptions PostHog | **Désactivée** — capture manuelle scrubbée uniquement |
+| `produit_consulte` | **Indisponible** (LIV-130) — les cartes stock ne s'ouvrent pas ; `info-produit-en-stock` est une étape de demande |
+| `historique_stock_consulte` | **Indisponible** — pas d'écran d'historique. Le PDF du jour reste `rapport_visualise` (`type_rapport: stock`) |
+| `alerte_stock_consultee` | **Indisponible** — badge / puce / pastille rouge seulement. Le volume est `nb_alerte` sur `stock_consulte`. Un push stock reste `notification_ouverte` |
+| `reapprovisionnement_demande` | **Indisponible** — « Ajouter un produit » est masqué. Le submit caché reste `ajout_stock_soumis` / `ajout_stock_echoue` |
 
 ---
 
@@ -206,7 +222,14 @@ Board PostHog pour mesurer l'usage opérationnel réel (pas seulement les opens)
 | Métrique (board) | Signal | Dénominateur / notes |
 |------------------|--------|----------------------|
 | Active users (W/M) | Unique users avec `$screen` | Semaine / mois complets |
-| Engaged users (hebdo) | Unique users avec `demande_soumise` **OU** (`$screen` ∧ `$screen_name = stock`) **OU** `rapport_visualise` | OR PostHog `GroupNode` |
+| Engaged users (hebdo) | Unique users avec `demande_soumise` **OU** (`$screen` ∧ `$screen_name = stock`) **OU** `stock_consulte` **OU** `rapport_visualise` **OU** `courses_filtrees` **OU** `notification_ouverte` | OR PostHog `GroupNode`. `$screen` stock conservé pour l'historique |
+| Consultations stock | Unique users `stock_consulte`, découpage `resultat` | Filtre `app_source` |
+| Recherches produit | Unique users `produit_recherche`, découpage `resultat` | Pas de texte recherché |
+| Consultations avec alerte basse | Unique users `stock_consulte` où `nb_alerte` &gt; 0 | Proxy de `alerte_stock_consultee`, qui n'existe pas |
+| Rapports consultés | Unique users `rapport_visualise`, découpage `type_rapport` | Distinct des téléchargements (`document_telecharge`) |
+| Demandes non abouties | Unique users `demande_echouee` et `demande_abandonnee` | Deux séries sur le même graphique |
+| Filtres livraisons | Unique users `courses_filtrees`, découpage `filtre_statut` | Signal livraison déjà capturé |
+| Notifications ouvertes | Unique users `notification_ouverte`, découpage `ecran_cible` | Lifecycle avancé reste **LIV-23** |
 | Feature adoption | Unique users par `$screen_name` | Breakdown sur `$screen` |
 | Active days | Stickiness sur `$screen` | Jours d'activité sur 30 j |
 | Rétention 30 j | Retention `$screen` → `$screen` | First-time cohorts |
@@ -233,7 +256,7 @@ Perf / fiabilité (instrumentation) : [MOBILE_PERFORMANCE_RELIABILITY_PLAN.md](.
 
 ## Tests
 
-`__tests__/lib/analytics/` — config, client (`app_source`), `track`, mappers, identité, **screenNames**, **emptyUx**, **performance**, **demarrage**, **ecranCharge**, **connexionPerdue**, **scrubException**.
+`__tests__/lib/analytics/` — config, client (`app_source`), `track`, mappers, identité, **screenNames**, **emptyUx**, **performance**, **demarrage**, **ecranCharge**, **connexionPerdue**, **scrubException**, **inventoryEngagement**.
 
 ```bash
 npm test -- --testPathPattern=lib/analytics

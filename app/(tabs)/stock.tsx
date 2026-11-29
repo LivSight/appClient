@@ -26,8 +26,11 @@ import {
 import { sortStockItemsByName } from "@/lib/stock/sortStockItems";
 import { stockProductRowsFromPackages } from "@/lib/stock/stockProductRows";
 import { stockSummaryFromItems } from "@/lib/stock/stockSummary";
+import { track } from "@/lib/analytics/events";
+import { buildStockConsulteProps } from "@/lib/analytics/inventoryEngagement";
 import { useEmptyUxTracking } from "@/lib/analytics/useEmptyUxTracking";
 import { useEcranChargeTracking } from "@/lib/analytics/useEcranChargeTracking";
+import { useProduitRechercheTracking } from "@/lib/analytics/useProduitRechercheTracking";
 import { logger } from "@/lib/logger";
 
 /** Set to true to show the "Ajouter un produit" CTAs again. */
@@ -92,11 +95,39 @@ export default function StockScreen() {
     setError(null);
     try {
       const packages = await listPackages();
-      setItems(toRows(packages));
+      const rows = toRows(packages);
+      const summary = stockSummaryFromItems(
+        rows.map((row) => ({ quantity: row.qty, defectiveQuantity: row.defectiveQty })),
+      );
+      setItems(rows);
       setPage(1);
       await refreshLowStockCount();
+      track(
+        "stock_consulte",
+        buildStockConsulteProps({
+          mode,
+          failed: false,
+          nbProduits: summary.productsCount,
+          qteTotale: summary.qtyTotal,
+          nbRupture: summary.outOfStockCount,
+          nbDefectueux: summary.defectiveTotal,
+          nbAlerte: rows.reduce((count, row) => count + (row.low ? 1 : 0), 0),
+        }),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur de chargement");
+      track(
+        "stock_consulte",
+        buildStockConsulteProps({
+          mode,
+          failed: true,
+          nbProduits: 0,
+          qteTotale: 0,
+          nbRupture: 0,
+          nbDefectueux: 0,
+          nbAlerte: 0,
+        }),
+      );
     } finally {
       if (mode === "initial") setLoading(false);
     }
@@ -145,6 +176,11 @@ export default function StockScreen() {
     hasActiveSearch: searchMiss,
   });
   useEcranChargeTracking({ ecran: "stock", ready: !loading });
+  useProduitRechercheTracking({
+    ready: !loading && !error && items.length > 0,
+    query,
+    nbResultats: filteredItems.length,
+  });
 
   const {
     visible: visibleItems,
