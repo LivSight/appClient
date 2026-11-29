@@ -14,6 +14,7 @@ import { hapticLight } from "@/lib/haptics";
 import AppText from "../../components/AppText";
 import { getTransactionById, getTransactionNavigationId, canClientCancelTransaction, CLIENT_CANCEL_BLOCKED_MESSAGE, mapTxnStatusToUi, type Transaction } from "@/lib/api/transactions";
 import { dateRowLabel, isPostponedDelivery, scheduledBannerLabel } from "@/lib/scheduling/deliveryDetailLabels";
+import { amountHeaderLabel } from "@/lib/scheduling/amountHeaderLabel";
 import { formatDbText } from "@/lib/formatDisplayText";
 import { isTransactionPushType, matchesOpenTransaction } from "@/lib/push/notificationRouting";
 import { useEcranChargeTracking } from "@/lib/analytics/useEcranChargeTracking";
@@ -347,7 +348,10 @@ export default function LivraisonDetailScreen() {
     const expressLine = delivery.deliveryType === "express" ? "Oui" : "Non";
     const stocked = delivery.mode === "stock" ? "Oui" : "Non";
     return {
-      amountHeaderLabel: delivery.collectCash ? "MONTANT À COLLECTER" : "MONTANT TOTAL",
+      amountHeaderLabel: amountHeaderLabel({
+        cashCollect: delivery.collectCash,
+        status: delivery.status,
+      }),
       totalXaf,
       serviceType,
       zone: delivery.deliveryAddress?.split("—")[0]?.trim() || "—",
