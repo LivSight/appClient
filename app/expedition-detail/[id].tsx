@@ -17,6 +17,7 @@ import { scheduledDeliveryLabelFromTransaction } from "@/lib/api/transactionUi";
 import { formatScheduledDeliveryLabel } from "@/lib/scheduling/deliveryDate";
 import { formatDbText } from "@/lib/formatDisplayText";
 import { isTransactionPushType, matchesOpenTransaction } from "@/lib/push/notificationRouting";
+import { useEcranChargeTracking } from "@/lib/analytics/useEcranChargeTracking";
 import { usePushRefresh } from "@/lib/push/usePushRefresh";
 import { usePullToRefresh } from "@/lib/hooks/usePullToRefresh";
 
@@ -106,6 +107,11 @@ export default function ExpeditionDetailScreen() {
   const { refreshing, onRefresh } = usePullToRefresh(() => loadExpedition("refresh"));
 
   useLoadEffect(loadExpedition);
+
+  useEcranChargeTracking({
+    ecran: "expedition_detail",
+    ready: !loading && (tx != null || loadError != null),
+  });
 
   usePushRefresh(
     useCallback(

@@ -7,7 +7,12 @@ import LoadingState from "@/components/LoadingState";
 import "../global.css";
 import { usePushNotifications } from "@/lib/push/usePushNotifications";
 import { AnalyticsProvider } from "@/lib/analytics/AnalyticsProvider";
+import { markAppBootstrap } from "@/lib/analytics/demarrage";
+import { installScrubbedExceptionCapture } from "@/lib/analytics/installExceptionCapture";
 import { useAnalyticsIdentity } from "@/lib/analytics/useAnalyticsIdentity";
+import { useConnexionPerdueTracking } from "@/lib/analytics/useConnexionPerdueTracking";
+import { useDemarrageAppTracking } from "@/lib/analytics/useDemarrageAppTracking";
+import { useScreenAnalytics } from "@/lib/analytics/useScreenAnalytics";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { useAuthGuard } from "@/lib/auth/useAuthGuard";
 import AppBackground from "@/components/AppBackground";
@@ -26,6 +31,8 @@ import {
   Palanquin_700Bold,
 } from "@expo-google-fonts/palanquin";
 
+markAppBootstrap();
+
 Sentry.init({
   dsn:
     process.env.EXPO_PUBLIC_SENTRY_DSN ??
@@ -37,12 +44,18 @@ Sentry.init({
   environment: __DEV__ ? "development" : "production",
 });
 
+// After Sentry so we chain onto its global handler and still forward to it.
+installScrubbedExceptionCapture();
+
 function RootLayoutNav() {
   const pathname = usePathname();
   const { showSplash } = useAuthGuard(pathname);
 
   usePushNotifications(pathname, showSplash);
   useAnalyticsIdentity();
+  useScreenAnalytics(pathname);
+  useDemarrageAppTracking(!showSplash);
+  useConnexionPerdueTracking();
 
   if (showSplash) {
     return <LoadingState fullScreen />;
